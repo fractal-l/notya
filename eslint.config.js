@@ -1,0 +1,220 @@
+import { fileURLToPath } from "node:url";
+
+import { includeIgnoreFile } from "@eslint/compat";
+import stylistic from "@stylistic/eslint-plugin";
+import { defineConfig } from "eslint/config";
+import simpleImportSort from "eslint-plugin-simple-import-sort";
+import tsDoc from "eslint-plugin-tsdoc";
+import eslintPluginUnicorn from "eslint-plugin-unicorn";
+
+// Get an absolute path of the '.gitignore' file
+const gitIgnorePath = fileURLToPath(new URL(".gitignore", import.meta.url));
+
+export default defineConfig(
+  // Ignore linting for every path that is specified in '.gitignore'
+  includeIgnoreFile(gitIgnorePath),
+
+  // Include the recommended configuration for the Unicorn ESLint plugin
+  eslintPluginUnicorn.configs.recommended,
+
+  // Custom ESLint configuration
+  {
+    languageOptions: {
+      sourceType: "module",
+    },
+    plugins: {
+      "@stylistic": stylistic,
+      "simple-import-sort": simpleImportSort,
+      tsdoc: tsDoc,
+    },
+    rules: {
+      /* Disabled rules */
+      "unicorn/no-null": "off",
+      "unicorn/prefer-global-this": "off",
+      "unicorn/prefer-top-level-await": "off",
+      "unicorn/prefer-query-selector": "off",
+      "unicorn/prefer-at": "off",
+      "unicorn/no-array-reverse": "off",
+      "unicorn/prefer-string-replace-all": "off",
+      "@stylistic/no-multi-spaces": "off",
+      "@stylistic/linebreak-style": "off",
+      "@stylistic/eol-last": "off",
+
+      /* Important */
+      "@stylistic/semi": ["error", "always"],
+      "@stylistic/no-confusing-arrow": [
+        "error",
+        {
+          allowParens: true,
+          onlyOneSimpleParam: false,
+        },
+      ],
+      "@stylistic/no-floating-decimal": "error",
+      "@stylistic/max-statements-per-line": ["error", { max: 1 }],
+      "@stylistic/one-var-declaration-per-line": ["error", "always"],
+
+      /* ESLint */
+      "capitalized-comments": ["warn", "always"],
+      "max-lines": [
+        "warn",
+        {
+          max: 250,
+          skipBlankLines: true,
+          skipComments: true,
+        },
+      ],
+      "no-console": "warn",
+
+      /* TSDoc */
+      "tsdoc/syntax": "warn",
+
+      /* Simple Import Sort */
+      "simple-import-sort/imports": "warn",
+
+      /* TypeScript */
+      "@typescript-eslint/explicit-function-return-type": "warn",
+      "@typescript-eslint/no-unused-vars": "warn",
+
+      /* Unicorn */
+      "unicorn/filename-case": [
+        "warn",
+        {
+          cases: {
+            kebabCase: true,
+            pascalCase: true,
+          },
+        },
+      ],
+      "unicorn/prevent-abbreviations": "warn",
+
+      /* Stylistic */
+      "@stylistic/array-bracket-newline": ["warn", "consistent"],
+      "@stylistic/array-bracket-spacing": ["warn", "never"],
+      "@stylistic/array-element-newline": ["warn", "consistent"],
+      "@stylistic/arrow-parens": ["warn", "as-needed"],
+      "@stylistic/arrow-spacing": ["warn", { before: true, after: true }],
+      "@stylistic/block-spacing": ["warn", "always"],
+      "@stylistic/brace-style": ["warn", "1tbs"],
+      "@stylistic/comma-dangle": ["warn", "always-multiline"],
+      "@stylistic/comma-spacing": ["warn", { before: false, after: true }],
+      "@stylistic/comma-style": ["warn", "last"],
+      "@stylistic/computed-property-spacing": ["warn", "never"],
+      "@stylistic/curly-newline": ["warn", { consistent: true }],
+      "@stylistic/function-call-argument-newline": ["warn", "consistent"],
+      "@stylistic/function-call-spacing": ["warn", "never"],
+      "@stylistic/generator-star-spacing": ["warn", "before"],
+      "@stylistic/implicit-arrow-linebreak": ["warn", "beside"],
+      "@stylistic/indent": ["warn", 2, { SwitchCase: 1 }],
+      "@stylistic/indent-binary-ops": ["warn", 2],
+      "@stylistic/key-spacing": [
+        "warn",
+        {
+          beforeColon: false,
+          afterColon: true,
+          mode: "strict",
+          align: {
+            beforeColon: false,
+            afterColon: true,
+            on: "colon",
+            mode: "strict",
+          },
+        },
+      ],
+      "@stylistic/keyword-spacing": ["warn", { before: true, after: true }],
+      "@stylistic/line-comment-position": ["warn", { position: "above" }],
+      "@stylistic/lines-around-comment": [
+        "warn",
+        {
+          beforeBlockComment: true,
+          allowBlockStart: true,
+        },
+      ],
+      "@stylistic/lines-between-class-members": [
+        "warn",
+        "always",
+        {
+          exceptAfterOverload: true,
+          exceptAfterSingleLine: true,
+        },
+      ],
+      "@stylistic/member-delimiter-style": [
+        "warn",
+        {
+          multiline: {
+            delimiter: "semi",
+            requireLast: true,
+          },
+          singleline: {
+            delimiter: "semi",
+            requireLast: false,
+          },
+          multilineDetection: "brackets",
+        },
+      ],
+      "@stylistic/multiline-comment-style": ["warn", "starred-block"],
+      "@stylistic/new-parens": ["warn"],
+      "@stylistic/newline-per-chained-call": ["warn", { ignoreChainWithDepth: 2 }],
+      "@stylistic/no-extra-semi": "warn",
+      "@stylistic/no-mixed-operators": [
+        "warn",
+        {
+          groups: [
+            ["+", "-", "*", "/", "%", "**"],
+            ["&", "|", "^", "~", "<<", ">>", ">>>"],
+            ["==", "!=", "===", "!==", ">", ">=", "<", "<="],
+            ["&&", "||"],
+            ["in", "instanceof"],
+          ],
+          allowSamePrecedence: true,
+        },
+      ],
+      "@stylistic/no-mixed-spaces-and-tabs": "warn",
+      "@stylistic/no-multiple-empty-lines": ["warn", { max: 3, maxEOF: 1 }],
+      "@stylistic/no-tabs": "warn",
+      "@stylistic/no-trailing-spaces": "warn",
+      "@stylistic/no-whitespace-before-property": "warn",
+      "@stylistic/nonblock-statement-body-position": ["warn", "beside"],
+      "@stylistic/object-curly-newline": ["warn", { consistent: true }],
+      "@stylistic/object-curly-spacing": ["warn", "always"],
+      "@stylistic/padded-blocks": ["warn", "never"],
+      "@stylistic/padding-line-between-statements": [
+        "warn",
+        { blankLine: "always", prev: "*", next: "return" },
+        { blankLine: "always", prev: ["const", "let", "var"], next: "*" },
+        {
+          blankLine: "any",
+          prev: ["const", "let", "var"],
+          next: ["const", "let", "var"],
+        },
+        { blankLine: "always", prev: "directive", next: "*" },
+        { blankLine: "any", prev: "directive", next: "directive" },
+      ],
+      "@stylistic/quote-props": ["warn", "always"],
+      "@stylistic/quotes": ["warn", "double"],
+      "@stylistic/rest-spread-spacing": "warn",
+      "@stylistic/semi-spacing": ["warn", { before: false, after: true }],
+      "@stylistic/semi-style": ["warn", "last"],
+      "@stylistic/space-before-blocks": ["warn", "always"],
+      "@stylistic/space-before-function-paren": [
+        "warn",
+        {
+          anonymous: "always",
+          named: "never",
+          asyncArrow: "always",
+          catch: "always",
+        },
+      ],
+      "@stylistic/space-in-parens": ["warn", "never"],
+      "@stylistic/space-unary-ops": ["warn", { words: true, nonwords: false }],
+      "@stylistic/spaced-comment": ["warn", "always"],
+      "@stylistic/switch-colon-spacing": ["warn", { after: true, before: false }],
+      "@stylistic/template-curly-spacing": ["warn", "never"],
+      "@stylistic/template-tag-spacing": ["warn", "never"],
+      "@stylistic/type-generic-spacing": "warn",
+      "@stylistic/type-named-tuple-spacing": "warn",
+      "@stylistic/wrap-iife": ["warn", "inside"],
+      "@stylistic/wrap-regex": "warn",
+      "@stylistic/yield-star-spacing": ["warn", { before: false, after: true }],
+    },
+  },
+);
