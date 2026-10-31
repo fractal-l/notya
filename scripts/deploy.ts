@@ -134,15 +134,13 @@ export async function deploy(): Promise<void> {
       (resources.attributes as Record<string, unknown> | undefined)?.current_state ??
       ((resources.data as Record<string, unknown> | undefined)?.attributes as Record<string, unknown> | undefined)?.current_state;
 
-    const signal = currentState === "running" ? "restart" : "start";
-
     await requestJson(`${api}/power`, {
       method: "POST",
       headers: {
         ...authHeaders,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ signal }),
+      body: JSON.stringify({ signal: "restart" }),
     });
 
     console.log("Deployment completed successfully");
