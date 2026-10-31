@@ -1,28 +1,11 @@
-import { Command } from "@sapphire/framework";
-import ProtectedCommand from "../../classes/ProtectedCommand";
-import { EmbedBuilder } from "@discordjs/builders";
-import getNames from "../../helpers/getNames";
-import { dataManager } from "../../classes/DataManager";
-import getGif from "../../integration";
+import ForceCommand from "../../classes/ForceCommand";
 
-export class HugCommand extends ProtectedCommand {
+export class HugCommand extends ForceCommand {
   name = "hug";
   description = "please hug me hug me hug me";
 
-  override async onRun(interaction: Command.ChatInputCommandInteraction): Promise<void> {
-    await dataManager.increment("hug");
-
-    const [first, second] = await getNames(interaction);
-    const embed = new EmbedBuilder()
-      .setColor(0x8000ff)
-      .setTitle(`🫂 ${first} hugs ${second}! 💖`)
-      .setDescription(`*So comfy...*\n\n-# They've shared ${await dataManager.getCount("hug")} hugs together!`);
-
-    const gifUrl = await getGif("anime kissing");
-    if (gifUrl) {
-      embed.setImage(gifUrl);
-    }
-
-    await interaction.reply({ embeds: [embed] });
-  }
+  embedTitle = "🫂 {} hugs {}!";
+  embedDescription = "*So comfy...*\n\n-# They've shared {} hugs together!";
+  embedImage =
+    "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZ3IyZTZjM2o5ZmZna2hyMHMyODFqZDl1NzU5bGJ6OHJwdWVtNmEybSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/lrr9rHuoJOE0w/giphy.gif";
 }

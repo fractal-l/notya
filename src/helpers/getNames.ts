@@ -11,5 +11,5 @@ export default async function getNames(interaction: Command.ChatInputCommandInte
   const firstUserName = interaction.user.displayName;
   const secondUserName = secondUser.displayName;
 
-  return [firstUserName, secondUserName] as const;
+  return [firstUserName, secondUserName];
 }

@@ -1,28 +1,11 @@
-import { Command } from "@sapphire/framework";
-import ProtectedCommand from "../../classes/ProtectedCommand";
-import { EmbedBuilder } from "@discordjs/builders";
-import getNames from "../../helpers/getNames";
-import { dataManager } from "../../classes/DataManager";
-import getGif from "../../integration";
+import ForceCommand from "../../classes/ForceCommand";
 
-export class KissCommand extends ProtectedCommand {
+export class KissCommand extends ForceCommand {
   name = "kiss";
   description = "love you";
 
-  override async onRun(interaction: Command.ChatInputCommandInteraction): Promise<void> {
-    await dataManager.increment("kiss");
-
-    const [first, second] = await getNames(interaction);
-    const embed = new EmbedBuilder()
-      .setColor(0x8000ff)
-      .setTitle(`💖 ${first} kisses ${second}! 💖`)
-      .setDescription(`*So cute!*\n\n-# They've shared ${await dataManager.getCount("kiss")} kisses together!`);
-
-    const gifUrl = await getGif("anime kissing");
-    if (gifUrl) {
-      embed.setImage(gifUrl);
-    }
-
-    await interaction.reply({ embeds: [embed] });
-  }
+  embedTitle = "💖 {} kisses {}!";
+  embedDescription = "*So cute!*\n\n-# They've shared {} kisses together!";
+  embedImage =
+    "https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExeHVmMHA0M3dvenllbjVzMnJncmIzazdvM3Y1dnc4bzRjNzJ0dXVzcSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/zkppEMFvRX5FC/giphy.gif";
 }

@@ -1,29 +1,11 @@
-import { Command } from "@sapphire/framework";
-import ProtectedCommand from "../../classes/ProtectedCommand";
-import { EmbedBuilder } from "@discordjs/builders";
-import getNames from "../../helpers/getNames";
-import { dataManager } from "../../classes/DataManager";
-import getGif, { getRelatedGif } from "../../integration";
+import ForceCommand from "../../classes/ForceCommand";
 
-export class HandHoldCommand extends ProtectedCommand {
+export class HandHoldCommand extends ForceCommand {
   name = "handhold";
   description = "please let me feel your warm hands";
 
-  override async onRun(interaction: Command.ChatInputCommandInteraction): Promise<void> {
-    await dataManager.increment("handhold");
-
-    const [first, second] = await getNames(interaction);
-    const embed = new EmbedBuilder()
-      .setColor(0x8000ff)
-      .setTitle(`🫴 ${first} takes ${second} hand! 💖`)
-      .setDescription(`*Warm and cute!*\n\n-# They've holded hands ${await dataManager.getCount("handhold")} times together!`);
-
-    // just believe that using related gifs is better here
-    const gifUrl = await getRelatedGif("w7RGPBLGO8rjq");
-    if (gifUrl) {
-      embed.setImage(gifUrl);
-    }
-
-    await interaction.reply({ embeds: [embed] });
-  }
+  embedTitle = "🫴 {} takes {} hand!";
+  embedDescription = "Warm and cute!*\n\n-# They've holded hands {} times together!";
+  embedImage =
+    "https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExcG9obmcwbHljaThxeHltb2F6cGxmOWZlcHNiNjhyNmwxdWJscWtkbyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/9XjMhHCo68iQvGILqU/giphy.gif";
 }

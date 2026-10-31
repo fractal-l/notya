@@ -1,27 +1,11 @@
-import { Command } from "@sapphire/framework";
-import ProtectedCommand from "../../classes/ProtectedCommand";
-import { ActionRowBuilder, ButtonBuilder, EmbedBuilder } from "@discordjs/builders";
-import getNames from "../../helpers/getNames";
-import getGif from "../../integration";
-import { ButtonStyle } from "discord.js";
+import { ConsentCommand } from "../../classes/ConsentCommand";
 
-export class SexCommand extends ProtectedCommand {
+export class SexCommand extends ConsentCommand {
   name = "sex";
   description = "yes do kids";
 
-  override async onRun(interaction: Command.ChatInputCommandInteraction): Promise<void> {
-    const [first, second] = await getNames(interaction);
-    const embed = new EmbedBuilder().setColor(0x8000ff).setTitle(`💘 ${first} asks for sex from ${second}! 💘`).setDescription(`*\*///\**`);
-
-    const gifUrl = await getGif("anime blushing");
-    if (gifUrl) {
-      embed.setImage(gifUrl);
-    }
-
-    const acceptButton = new ButtonBuilder().setCustomId("sex_accept").setLabel("💖 Accept").setStyle(ButtonStyle.Success);
-    const declineButton = new ButtonBuilder().setCustomId("sex_decline").setLabel("🥀 Pull back").setStyle(ButtonStyle.Danger);
-    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(acceptButton, declineButton);
-
-    interaction.reply({ embeds: [embed], components: [row] });
-  }
+  embedTitle = "💘 {} asks for sex from {}!";
+  embedDescription = "*\*///\**";
+  embedImage =
+    "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExdmxzZ3N1aDlpaTZzNTZqc3Ftc3JtZWp0d2l2a3NtaXhybzZ0bTE0YyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/R8AXIi6qw6alK9QdLp/giphy.gif";
 }
