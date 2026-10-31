@@ -5,7 +5,8 @@
   "main": "src/index.ts",
   "scripts": {
     "start": "bun run src/index.ts",
-    "build": "bun build src/index.ts --outdir dist"
+    "build": "bun build src/index.ts --outdir dist --target=bun",
+    "deploy": "bun run build && bun run scripts/deploy.ts"
   },
   "private": true,
   "devDependencies": {
