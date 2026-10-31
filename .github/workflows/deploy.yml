@@ -1,0 +1,18 @@
+name: Deploy to Pterodactyl
+on:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload files to Pterodactyl
+        uses: rexlmanu/pterodactyl-upload-action@v2.5
+        with:
+          panel-host: ${{ secrets.PTERO_URL }}
+          api-key: ${{ secrets.PTERO_API_KEY }}
+          server-id: ${{ secrets.PTERO_SERVER_ID }}
+          source: "."
+          target: "/"
+          restart: true

@@ -2,11 +2,19 @@
   "name": "notya",
   "module": "index.ts",
   "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "start:dev": "bun build src/index.ts --outdir dist --target=bun && bun run scripts/deploy.ts && bun run src/index.ts"
+  },
   "private": true,
   "devDependencies": {
     "@types/bun": "latest"
   },
   "peerDependencies": {
     "typescript": "^7"
+  },
+  "dependencies": {
+    "@sapphire/framework": "^5.5.1",
+    "discord.js": "14.x"
   }
 }
