@@ -1,49 +1,50 @@
-import { Database } from "bun:sqlite";
-import { mkdirSync } from "node:fs";
+import { SQL } from "bun";
 
 export class DataManager {
-  public readonly db: Database;
+  public readonly db: SQL;
 
-  constructor(filename = "./data/app.sqlite") {
-    mkdirSync("./data", { recursive: true });
+  constructor(url = process.env.MYSQL_URL) {
+    if (!url) {
+      throw new Error("MYSQL_URL environment variable is required");
+    }
 
-    this.db = new Database(filename);
+    this.db = new SQL(url);
 
-    this.db.run("PRAGMA journal_mode = WAL;");
-    this.db.run("PRAGMA foreign_keys = ON;");
+    void this.initialize();
+  }
 
-    this.db.run(`
+  private async initialize(): Promise<void> {
+    await this.db`
       CREATE TABLE IF NOT EXISTS actions (
-        action TEXT PRIMARY KEY NOT NULL,
-        count INTEGER NOT NULL DEFAULT 0
-      );
-    `);
+        action VARCHAR(255) PRIMARY KEY NOT NULL,
+        count BIGINT UNSIGNED NOT NULL DEFAULT 0
+      ) ENGINE=InnoDB
+    `;
   }
 
-  getCount(action: string): number {
-    const row = this.db.query("SELECT count FROM actions WHERE action = ?").get(action) as { count: number } | null;
+  async getCount(action: string): Promise<number> {
+    const rows = await this.db`
+      SELECT count
+      FROM actions
+      WHERE action = ${action}
+    `;
 
-    return row?.count ?? 0;
+    return Number(rows[0]?.count ?? 0);
   }
 
-  increment(action: string): number {
-    const row = this.db
-      .query(
-        `
-        INSERT INTO actions (action, count)
-        VALUES (?, 1)
-        ON CONFLICT(action)
-        DO UPDATE SET count = count + 1
-        RETURNING count
-      `,
-      )
-      .get(action) as { count: number };
+  async increment(action: string): Promise<number> {
+    const rows = await this.db`
+      INSERT INTO actions (action, count)
+      VALUES (${action}, 1)
+      ON DUPLICATE KEY UPDATE count = count + 1
+      RETURNING count
+    `;
 
-    return row.count;
+    return Number(rows[0].count);
   }
 
-  close(): void {
-    this.db.close();
+  async close(): Promise<void> {
+    await this.db.close();
   }
 }
 
