@@ -33,14 +33,13 @@ export class DataManager {
   }
 
   async increment(action: string): Promise<number> {
-    const rows = await this.db`
+    await this.db`
       INSERT INTO actions (action, count)
       VALUES (${action}, 1)
       ON DUPLICATE KEY UPDATE count = count + 1
-      RETURNING count
     `;
 
-    return Number(rows[0].count);
+    return this.getCount(action);
   }
 
   async close(): Promise<void> {
