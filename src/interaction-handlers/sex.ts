@@ -28,12 +28,12 @@ export class SexButtonHandler extends InteractionHandler {
     const [first, second] = await getNames(interaction);
 
     if (interaction.customId === "sex_accept") {
-      dataManager.increment("sex");
+      await dataManager.increment("sex");
 
       const embed = new EmbedBuilder()
         .setColor(0x8000ff)
         .setTitle(`💘 ${second} has sex with ${first}! 💘`)
-        .setDescription(`*\*///\**\n\n-# They've had ${dataManager.getCount("sex")} sex together!`)
+        .setDescription(`*\*///\**\n\n-# They've had ${await dataManager.getCount("sex")} sex together!`)
         .setImage(
           "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExMHA5b2IwbHkyajgybGlpY250Ym52eGljd29qdW9qbmtiZ2llZjJxYSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/pCIK7bMyioNaM/giphy.gif",
         );

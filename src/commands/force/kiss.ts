@@ -10,19 +10,19 @@ export class KissCommand extends ProtectedCommand {
   description = "love you";
 
   override async onRun(interaction: Command.ChatInputCommandInteraction): Promise<void> {
-    dataManager.increment("kiss");
+    await dataManager.increment("kiss");
 
     const [first, second] = await getNames(interaction);
     const embed = new EmbedBuilder()
       .setColor(0x8000ff)
       .setTitle(`💖 ${first} kisses ${second}! 💖`)
-      .setDescription(`*So cute!*\n\n-# They've shared ${dataManager.getCount("kiss")} kisses together!`);
+      .setDescription(`*So cute!*\n\n-# They've shared ${await dataManager.getCount("kiss")} kisses together!`);
 
     const gifUrl = await getGif("anime kissing");
     if (gifUrl) {
       embed.setImage(gifUrl);
     }
 
-    interaction.reply({ embeds: [embed] });
+    await interaction.reply({ embeds: [embed] });
   }
 }

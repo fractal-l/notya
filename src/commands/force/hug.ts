@@ -10,19 +10,19 @@ export class HugCommand extends ProtectedCommand {
   description = "please hug me hug me hug me";
 
   override async onRun(interaction: Command.ChatInputCommandInteraction): Promise<void> {
-    dataManager.increment("hug");
+    await dataManager.increment("hug");
 
     const [first, second] = await getNames(interaction);
     const embed = new EmbedBuilder()
       .setColor(0x8000ff)
       .setTitle(`🫂 ${first} hugs ${second}! 💖`)
-      .setDescription(`*So comfy...*\n\n-# They've shared ${dataManager.getCount("hug")} hugs together!`);
+      .setDescription(`*So comfy...*\n\n-# They've shared ${await dataManager.getCount("hug")} hugs together!`);
 
     const gifUrl = await getGif("anime kissing");
     if (gifUrl) {
       embed.setImage(gifUrl);
     }
 
-    interaction.reply({ embeds: [embed] });
+    await interaction.reply({ embeds: [embed] });
   }
 }

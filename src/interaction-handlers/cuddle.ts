@@ -28,12 +28,12 @@ export class CuddleButtonHandler extends InteractionHandler {
     const [first, second] = await getNames(interaction);
 
     if (interaction.customId === "cuddle_accept") {
-      dataManager.increment("cuddle");
+      await dataManager.increment("cuddle");
 
       const embed = new EmbedBuilder()
         .setColor(0x8000ff)
         .setTitle(`💘 ${second} cuddles with ${first}! 💘`)
-        .setDescription(`*\*///\**\n\n-# They've had ${dataManager.getCount("cuddle")} cuddles together!`)
+        .setDescription(`*\*///\**\n\n-# They've had ${await dataManager.getCount("cuddle")} cuddles together!`)
         .setImage(
           "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExMWZxdjViNzFqZGVlYzhzcmQzOXlkdmhxb21jb2FsdGpiYXJoNW1qaCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/BXrwTdoho6hkQ/giphy.gif",
         );
