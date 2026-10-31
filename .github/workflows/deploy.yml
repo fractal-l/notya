@@ -1,0 +1,114 @@
+name: Deploy Bun App to Pterodactyl
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pterodactyl-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build project
+        run: |
+          if jq -e '.scripts.build' package.json >/dev/null; then
+            bun run build
+          fi
+
+      - name: Remove development dependencies
+        run: bun prune --production
+
+      - name: Create deployment archive
+        run: |
+          tar -czf deploy.tar.gz \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='deploy.tar.gz' \
+            .
+
+      - name: Deploy to Pterodactyl
+        env:
+          PTERO_URL: ${{ secrets.PTERO_URL }}
+          PTERO_API_KEY: ${{ secrets.PTERO_API_KEY }}
+          PTERO_SERVER_ID: ${{ secrets.PTERO_SERVER_ID }}
+        run: |
+          set -euo pipefail
+
+          API="$PTERO_URL/api/client/servers/$PTERO_SERVER_ID"
+          AUTH="Authorization: Bearer $PTERO_API_KEY"
+          ACCEPT="Accept: Application/vnd.pterodactyl.v1+json"
+          ARCHIVE="deploy.tar.gz"
+
+          # Get upload URL
+          UPLOAD_URL=$(curl -fsS \
+            -H "$AUTH" \
+            -H "$ACCEPT" \
+            "$API/files/upload?directory=%2F" |
+            jq -r '.attributes.url')
+
+          test -n "$UPLOAD_URL"
+          test "$UPLOAD_URL" != "null"
+
+          # Upload deployment archive
+          curl -fsS \
+            -F "files=@$ARCHIVE" \
+            "$UPLOAD_URL"
+
+          # Extract deployment
+          curl -fsS -X POST \
+            -H "$AUTH" \
+            -H "$ACCEPT" \
+            -H "Content-Type: application/json" \
+            "$API/files/decompress" \
+            -d '{"root":"/","file":"deploy.tar.gz"}'
+
+          # Delete archive
+          curl -fsS -X POST \
+            -H "$AUTH" \
+            -H "$ACCEPT" \
+            -H "Content-Type: application/json" \
+            "$API/files/delete" \
+            -d '{"root":"/","files":["deploy.tar.gz"]}'
+
+          # Determine power action
+          STATE=$(curl -fsS \
+            -H "$AUTH" \
+            -H "$ACCEPT" \
+            "$API/resources" |
+            jq -r '.attributes.current_state')
+
+          if [ "$STATE" = "running" ]; then
+            SIGNAL="restart"
+          else
+            SIGNAL="start"
+          fi
+
+          # Restart or start server
+          curl -fsS -X POST \
+            -H "$AUTH" \
+            -H "$ACCEPT" \
+            -H "Content-Type: application/json" \
+            "$API/power" \
+            -d "{\"signal\":\"$SIGNAL\"}"
+
+          echo "Bun deployment completed!"
