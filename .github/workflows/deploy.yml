@@ -13,9 +13,6 @@ jobs:
 
       - name: Create deployment archive
         run: |
-          # Keep the temporary archive outside the tree being archived: writing
-          # it into the workspace changes `.` while tar reads it, which makes
-          # GNU tar fail with "file changed as we read it".
           tar -czf "${RUNNER_TEMP}/deploy.tar.gz" \
             --exclude=.git --exclude=.github \
             --exclude=.env --exclude=.env.* \
@@ -25,6 +22,13 @@ jobs:
             .
           mv "${RUNNER_TEMP}/deploy.tar.gz" deploy.tar.gz
           ls -lh deploy.tar.gz
+
+      - name: Bypass Cloudflare for GitHub Action
+        uses: xiaotianxt/bypass-cloudflare-for-github-action@v2.1.0
+        with:
+          cf_account_id: ${{ secrets.CF_ACCOUNT_ID }}
+          cf_zone_id: ${{ secrets.CF_ZONE_ID }}
+          cf_api_token: ${{ secrets.CF_API_TOKEN }}
 
       - name: Deploy to Pterodactyl
         env:
@@ -39,15 +43,10 @@ jobs:
 
           api="${PANEL_URL%/}/api/client/servers/${SERVER_ID}"
           auth=(-H "Authorization: Bearer ${API_KEY}" -H "Accept: application/vnd.pterodactyl.v1+json")
-          headers_file=$(mktemp)
-          trap 'rm -f "${headers_file}"' EXIT
 
-          # Keep the response body on failures: -f hides it. A 403 can mean a
-          # missing permission or a Cloudflare challenge; the Accept header in
-          # auth[] is also what the WAF bypass rule matches on.
           api_request() {
             local method="$1" path="$2" payload="${3-}"
-            local args=(-sS -D "${headers_file}" -w '\n%{http_code}' -X "${method}" "${api}${path}" "${auth[@]}")
+            local args=(-sS -w '\n%{http_code}' -X "${method}" "${api}${path}" "${auth[@]}")
             if [ -n "${payload}" ]; then
               args+=(-H "Content-Type: application/json" -d "${payload}")
             fi
@@ -57,14 +56,7 @@ jobs:
             code="${response##*$'\n'}"
             body="${response%$'\n'*}"
             if [[ ! "${code}" =~ ^2 ]]; then
-              if [[ "${body}" == *"cf_chl"* || "${body}" == *"Just a moment..."* ]]; then
-                local mitigated ray
-                mitigated=$(grep -i '^cf-mitigated:' "${headers_file}" | tail -1 | tr -d '\r' | cut -d: -f2- | sed 's/^ *//' || true)
-                ray=$(grep -i '^cf-ray:' "${headers_file}" | tail -1 | tr -d '\r' | cut -d: -f2- | sed 's/^ *//' || true)
-                echo "${method} ${path} failed (HTTP ${code}): Cloudflare challenge blocked the request (cf-mitigated: ${mitigated:-none}, cf-ray: ${ray:-none})" >&2
-              else
-                echo "${method} ${path} failed (HTTP ${code}): ${body:0:300}" >&2
-              fi
+              echo "${method} ${path} failed (HTTP ${code}): ${body:0:300}" >&2
               return 1
             fi
             printf '%s' "${body}"
@@ -77,21 +69,8 @@ jobs:
             exit 1
           }
 
-          # The signed URL must be used with the same directory as the request
-          # that issued it. It may already carry a query string (?token=...).
-          upload_target="${upload_url}"
-          if [[ "${upload_url}" != *"directory="* ]]; then
-            if [[ "${upload_url}" == *"?"* ]]; then
-              upload_target="${upload_url}&directory=%2F"
-            else
-              upload_target="${upload_url}?directory=%2F"
-            fi
-          fi
-
           echo "Uploading deploy.tar.gz..."
-          curl -fsS -X POST "${upload_target}" \
-            -H "Accept: application/vnd.pterodactyl.v1+json" \
-            -F "files=@deploy.tar.gz" -o /dev/null
+          curl -fsS -X POST "${upload_url}" -F "files=@deploy.tar.gz" -o /dev/null
 
           echo "Extracting archive..."
           api_request POST "/files/decompress" '{"root":"/","file":"deploy.tar.gz"}' >/dev/null
