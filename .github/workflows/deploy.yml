@@ -39,13 +39,15 @@ jobs:
 
           api="${PANEL_URL%/}/api/client/servers/${SERVER_ID}"
           auth=(-H "Authorization: Bearer ${API_KEY}" -H "Accept: application/vnd.pterodactyl.v1+json")
+          headers_file=$(mktemp)
+          trap 'rm -f "${headers_file}"' EXIT
 
           # Keep the response body on failures: -f hides it. A 403 can mean a
           # missing permission or a Cloudflare challenge; the Accept header in
           # auth[] is also what the WAF bypass rule matches on.
           api_request() {
             local method="$1" path="$2" payload="${3-}"
-            local args=(-sS -w '\n%{http_code}' -X "${method}" "${api}${path}" "${auth[@]}")
+            local args=(-sS -D "${headers_file}" -w '\n%{http_code}' -X "${method}" "${api}${path}" "${auth[@]}")
             if [ -n "${payload}" ]; then
               args+=(-H "Content-Type: application/json" -d "${payload}")
             fi
@@ -56,7 +58,10 @@ jobs:
             body="${response%$'\n'*}"
             if [[ ! "${code}" =~ ^2 ]]; then
               if [[ "${body}" == *"cf_chl"* || "${body}" == *"Just a moment..."* ]]; then
-                echo "${method} ${path} failed (HTTP ${code}): Cloudflare challenge blocked the request" >&2
+                local mitigated ray
+                mitigated=$(grep -i '^cf-mitigated:' "${headers_file}" | tail -1 | tr -d '\r' | cut -d: -f2- | sed 's/^ *//' || true)
+                ray=$(grep -i '^cf-ray:' "${headers_file}" | tail -1 | tr -d '\r' | cut -d: -f2- | sed 's/^ *//' || true)
+                echo "${method} ${path} failed (HTTP ${code}): Cloudflare challenge blocked the request (cf-mitigated: ${mitigated:-none}, cf-ray: ${ray:-none})" >&2
               else
                 echo "${method} ${path} failed (HTTP ${code}): ${body:0:300}" >&2
               fi
