@@ -13,13 +13,17 @@ jobs:
 
       - name: Create deployment archive
         run: |
-          tar -czf deploy.tar.gz \
+          # Keep the temporary archive outside the tree being archived: writing
+          # it into the workspace changes `.` while tar reads it, which makes
+          # GNU tar fail with "file changed as we read it".
+          tar -czf "${RUNNER_TEMP}/deploy.tar.gz" \
             --exclude=.git --exclude=.github \
             --exclude=.env --exclude=.env.* \
             --exclude=node_modules --exclude=.devenv \
             --exclude=data --exclude=dist \
             --exclude=deploy.tar.gz \
             .
+          mv "${RUNNER_TEMP}/deploy.tar.gz" deploy.tar.gz
           ls -lh deploy.tar.gz
 
       - name: Deploy to Pterodactyl
