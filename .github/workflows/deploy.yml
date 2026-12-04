@@ -40,22 +40,40 @@ jobs:
           api="${PANEL_URL%/}/api/client/servers/${SERVER_ID}"
           auth=(-H "Authorization: Bearer ${API_KEY}" -H "Accept: application/vnd.pterodactyl.v1+json")
 
-          upload_response=$(curl -fsS "${api}/files/upload?directory=%2F" "${auth[@]}")
+          # Keep the response body on failures: -f hides it, and a 403 from the
+          # panel is usually a missing permission (file.create / control.power).
+          api_request() {
+            local method="$1" path="$2" payload="${3-}"
+            local args=(-sS -w '\n%{http_code}' -X "${method}" "${api}${path}" "${auth[@]}")
+            if [ -n "${payload}" ]; then
+              args+=(-H "Content-Type: application/json" -d "${payload}")
+            fi
+
+            local response code body
+            response=$(curl "${args[@]}") || return 1
+            code="${response##*$'\n'}"
+            body="${response%$'\n'*}"
+            if [[ ! "${code}" =~ ^2 ]]; then
+              echo "${method} ${path} failed (HTTP ${code}): ${body}" >&2
+              return 1
+            fi
+            printf '%s' "${body}"
+          }
+
+          echo "Requesting upload URL..."
+          upload_response=$(api_request GET "/files/upload?directory=%2F")
           upload_url=$(jq -er '.data.attributes.url // .attributes.url // empty' <<<"${upload_response}") || {
             echo "Pterodactyl did not return an upload URL" >&2
             exit 1
           }
 
+          echo "Uploading deploy.tar.gz..."
           curl -fsS -X POST "${upload_url}" -F "files=@deploy.tar.gz" -o /dev/null
 
-          curl -fsS -X POST "${api}/files/decompress" \
-            "${auth[@]}" -H "Content-Type: application/json" \
-            -d '{"root":"/","file":"deploy.tar.gz"}' -o /dev/null
+          echo "Extracting archive..."
+          api_request POST "/files/decompress" '{"root":"/","file":"deploy.tar.gz"}' >/dev/null
 
-          curl -fsS -X POST "${api}/files/delete" \
-            "${auth[@]}" -H "Content-Type: application/json" \
-            -d '{"root":"/","files":["deploy.tar.gz"]}' -o /dev/null
+          echo "Restarting server..."
+          api_request POST "/power" '{"signal":"restart"}' >/dev/null
 
-          curl -fsS -X POST "${api}/power" \
-            "${auth[@]}" -H "Content-Type: application/json" \
-            -d '{"signal":"restart"}' -o /dev/null
+          echo "Deployment completed"

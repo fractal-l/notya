@@ -6,29 +6,28 @@ import { defineConfig } from "eslint/config";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
 import tsDoc from "eslint-plugin-tsdoc";
 import eslintPluginUnicorn from "eslint-plugin-unicorn";
+import tseslint from "typescript-eslint";
 
-// Get an absolute path of the '.gitignore' file
 const gitIgnorePath = fileURLToPath(new URL(".gitignore", import.meta.url));
 
 export default defineConfig(
-  // Ignore linting for every path that is specified in '.gitignore'
   includeIgnoreFile(gitIgnorePath),
 
-  // Include the recommended configuration for the Unicorn ESLint plugin
   eslintPluginUnicorn.configs.recommended,
 
-  // Custom ESLint configuration
   {
+    files: ["**/*.ts"],
     languageOptions: {
+      parser: tseslint.parser,
       sourceType: "module",
     },
     plugins: {
       "@stylistic": stylistic,
+      "@typescript-eslint": tseslint.plugin,
       "simple-import-sort": simpleImportSort,
       tsdoc: tsDoc,
     },
     rules: {
-      /* Disabled rules */
       "unicorn/no-null": "off",
       "unicorn/prefer-global-this": "off",
       "unicorn/prefer-top-level-await": "off",
@@ -40,7 +39,6 @@ export default defineConfig(
       "@stylistic/linebreak-style": "off",
       "@stylistic/eol-last": "off",
 
-      /* Important */
       "@stylistic/semi": ["error", "always"],
       "@stylistic/no-confusing-arrow": [
         "error",
@@ -53,7 +51,6 @@ export default defineConfig(
       "@stylistic/max-statements-per-line": ["error", { max: 1 }],
       "@stylistic/one-var-declaration-per-line": ["error", "always"],
 
-      /* ESLint */
       "capitalized-comments": ["warn", "always"],
       "max-lines": [
         "warn",
@@ -65,17 +62,13 @@ export default defineConfig(
       ],
       "no-console": "warn",
 
-      /* TSDoc */
       "tsdoc/syntax": "warn",
 
-      /* Simple Import Sort */
       "simple-import-sort/imports": "warn",
 
-      /* TypeScript */
       "@typescript-eslint/explicit-function-return-type": "warn",
       "@typescript-eslint/no-unused-vars": "warn",
 
-      /* Unicorn */
       "unicorn/filename-case": [
         "warn",
         {
@@ -87,7 +80,6 @@ export default defineConfig(
       ],
       "unicorn/prevent-abbreviations": "warn",
 
-      /* Stylistic */
       "@stylistic/array-bracket-newline": ["warn", "consistent"],
       "@stylistic/array-bracket-spacing": ["warn", "never"],
       "@stylistic/array-element-newline": ["warn", "consistent"],
