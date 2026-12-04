@@ -40,8 +40,9 @@ jobs:
           api="${PANEL_URL%/}/api/client/servers/${SERVER_ID}"
           auth=(-H "Authorization: Bearer ${API_KEY}" -H "Accept: application/vnd.pterodactyl.v1+json")
 
-          # Keep the response body on failures: -f hides it, and a 403 from the
-          # panel is usually a missing permission (file.create / control.power).
+          # Keep the response body on failures: -f hides it. A 403 can mean a
+          # missing permission or a Cloudflare challenge; the Accept header in
+          # auth[] is also what the WAF bypass rule matches on.
           api_request() {
             local method="$1" path="$2" payload="${3-}"
             local args=(-sS -w '\n%{http_code}' -X "${method}" "${api}${path}" "${auth[@]}")
@@ -72,7 +73,9 @@ jobs:
           }
 
           echo "Uploading deploy.tar.gz..."
-          curl -fsS -X POST "${upload_url}" -F "files=@deploy.tar.gz" -o /dev/null
+          curl -fsS -X POST "${upload_url}" \
+            -H "Accept: application/vnd.pterodactyl.v1+json" \
+            -F "files=@deploy.tar.gz" -o /dev/null
 
           echo "Extracting archive..."
           api_request POST "/files/decompress" '{"root":"/","file":"deploy.tar.gz"}' >/dev/null

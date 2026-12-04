@@ -22,6 +22,7 @@ export function createConsentRow(name: string, userId: string): ActionRowBuilder
     .setCustomId(consentCustomId(name, "accept", userId))
     .setLabel("💖 Accept")
     .setStyle(ButtonStyle.Success);
+
   const declineButton = new ButtonBuilder()
     .setCustomId(consentCustomId(name, "decline", userId))
     .setLabel("🥀 Pull back")

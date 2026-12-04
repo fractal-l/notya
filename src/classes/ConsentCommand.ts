@@ -17,7 +17,6 @@ export abstract class ConsentCommand extends ProtectedCommand {
     const couple = await getNames(interaction);
     const count = await dataManager.getCount(this.name);
     const embed = await buildEmbed(this.embedTitle, this.embedDescription, couple, count, this.embedImage);
-
     const row = createConsentRow(this.name, getPartnerId(interaction));
 
     await interaction.reply({ embeds: [embed], components: [row] });
@@ -44,6 +43,7 @@ export abstract class ConsentButtonHandler extends InteractionHandler {
 
   public override parse(interaction: ButtonInteraction) {
     const parsed = parseConsentCustomId(interaction.customId);
+
     if (!parsed || parsed.name !== this.name) {
       return this.none();
     }
@@ -53,6 +53,7 @@ export abstract class ConsentButtonHandler extends InteractionHandler {
 
   public override async run(interaction: ButtonInteraction) {
     const parsed = parseConsentCustomId(interaction.customId);
+
     if (!parsed || interaction.user.id !== parsed.userId) {
       await interaction.reply({ content: "These buttons aren't for you.", ephemeral: true });
       return;
@@ -61,7 +62,6 @@ export abstract class ConsentButtonHandler extends InteractionHandler {
     await interaction.update({ components: [] });
 
     const isAccept = parsed.action === "accept";
-
     const clicked = await getNames(interaction);
     const couple = isAccept ? [...clicked].reverse() : clicked;
     const count = await dataManager.getCount(this.name);
