@@ -72,8 +72,19 @@ jobs:
             exit 1
           }
 
+          # The signed URL must be used with the same directory as the request
+          # that issued it. It may already carry a query string (?token=...).
+          upload_target="${upload_url}"
+          if [[ "${upload_url}" != *"directory="* ]]; then
+            if [[ "${upload_url}" == *"?"* ]]; then
+              upload_target="${upload_url}&directory=%2F"
+            else
+              upload_target="${upload_url}?directory=%2F"
+            fi
+          fi
+
           echo "Uploading deploy.tar.gz..."
-          curl -fsS -X POST "${upload_url}" \
+          curl -fsS -X POST "${upload_target}" \
             -H "Accept: application/vnd.pterodactyl.v1+json" \
             -F "files=@deploy.tar.gz" -o /dev/null
 
