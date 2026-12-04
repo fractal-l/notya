@@ -1,18 +1,57 @@
-name: Deploy to Pterodactyl
+name: Deploy to Pterodactyl via API
+
 on:
   push:
     branches: [main]
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Upload files to Pterodactyl
-        uses: rexlmanu/pterodactyl-upload-action@v2.5
-        with:
-          panel-host: ${{ secrets.PTERO_URL }}
-          api-key: ${{ secrets.PTERO_API_KEY }}
-          server-id: ${{ secrets.PTERO_SERVER_ID }}
-          source: "**"
-          target: "/"
-          restart: true
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Create deployment archive
+        run: |
+          tar -czf deploy.tar.gz \
+            --exclude=.git --exclude=.github \
+            --exclude=.env --exclude=.env.* \
+            --exclude=node_modules --exclude=.devenv \
+            --exclude=data --exclude=dist \
+            --exclude=deploy.tar.gz \
+            .
+          ls -lh deploy.tar.gz
+
+      - name: Deploy to Pterodactyl
+        env:
+          PANEL_URL: ${{ secrets.PTERO_URL }}
+          SERVER_ID: ${{ secrets.PTERO_SERVER_ID }}
+          API_KEY: ${{ secrets.PTERO_API_KEY }}
+        run: |
+          set -euo pipefail
+          : "${PANEL_URL:?PTERO_URL secret is required}"
+          : "${SERVER_ID:?PTERO_SERVER_ID secret is required}"
+          : "${API_KEY:?PTERO_API_KEY secret is required}"
+
+          api="${PANEL_URL%/}/api/client/servers/${SERVER_ID}"
+          auth=(-H "Authorization: Bearer ${API_KEY}" -H "Accept: application/vnd.pterodactyl.v1+json")
+
+          upload_response=$(curl -fsS "${api}/files/upload?directory=%2F" "${auth[@]}")
+          upload_url=$(jq -er '.data.attributes.url // .attributes.url // empty' <<<"${upload_response}") || {
+            echo "Pterodactyl did not return an upload URL" >&2
+            exit 1
+          }
+
+          curl -fsS -X POST "${upload_url}" -F "files=@deploy.tar.gz" -o /dev/null
+
+          curl -fsS -X POST "${api}/files/decompress" \
+            "${auth[@]}" -H "Content-Type: application/json" \
+            -d '{"root":"/","file":"deploy.tar.gz"}' -o /dev/null
+
+          curl -fsS -X POST "${api}/files/delete" \
+            "${auth[@]}" -H "Content-Type: application/json" \
+            -d '{"root":"/","files":["deploy.tar.gz"]}' -o /dev/null
+
+          curl -fsS -X POST "${api}/power" \
+            "${auth[@]}" -H "Content-Type: application/json" \
+            -d '{"signal":"restart"}' -o /dev/null
