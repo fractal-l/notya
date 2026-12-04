@@ -157,6 +157,7 @@ export class GifProviderRegistry {
 
     for (let i = 0; i < this.providers.length; i++) {
       const provider = this.providers[(this.index + i) % this.providers.length];
+      if (!provider) continue;
       const url = await provider.fetch(reaction);
       if (url) {
         this.index = (this.index + i + 1) % this.providers.length;
