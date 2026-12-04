@@ -54,7 +54,11 @@ jobs:
             code="${response##*$'\n'}"
             body="${response%$'\n'*}"
             if [[ ! "${code}" =~ ^2 ]]; then
-              echo "${method} ${path} failed (HTTP ${code}): ${body}" >&2
+              if [[ "${body}" == *"cf_chl"* || "${body}" == *"Just a moment..."* ]]; then
+                echo "${method} ${path} failed (HTTP ${code}): Cloudflare challenge blocked the request" >&2
+              else
+                echo "${method} ${path} failed (HTTP ${code}): ${body:0:300}" >&2
+              fi
               return 1
             fi
             printf '%s' "${body}"
