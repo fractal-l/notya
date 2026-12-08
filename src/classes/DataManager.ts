@@ -8,7 +8,7 @@ export class DataManager {
       throw new Error("MYSQL_URL environment variable is required");
     }
 
-    this.db = new SQL(url);
+    this.db = new SQL(url, { allowPublicKeyRetrieval: true });
 
     void this.initialize();
   }
