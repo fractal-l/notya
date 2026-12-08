@@ -5,18 +5,19 @@ import buildEmbed, { type EmbedImage } from "../helpers/buildEmbed";
 import getNames, { getPartnerId } from "../helpers/getNames";
 import { dataManager } from "./DataManager";
 import ProtectedCommand from "./ProtectedCommand";
+import { GifProviderRegistry, Reaction } from "./GifProvider";
 
 export abstract class ConsentCommand extends ProtectedCommand {
   abstract embedTitle: string;
   abstract embedDescription: string;
-  abstract embedImage: EmbedImage;
 
   override async onRun(interaction: Command.ChatInputCommandInteraction): Promise<void> {
-    await dataManager.increment(this.name);
+    const gifProvider = new GifProviderRegistry();
+    const gifUrl = await gifProvider.fetch(this.name);
 
     const couple = await getNames(interaction);
     const count = await dataManager.getCount(this.name);
-    const embed = await buildEmbed(this.embedTitle, this.embedDescription, couple, count, this.embedImage);
+    const embed = await buildEmbed(this.embedTitle, this.embedDescription, couple, count, gifUrl);
     const row = createConsentRow(this.name, getPartnerId(interaction));
 
     await interaction.reply({ embeds: [embed], components: [row] });
@@ -24,15 +25,13 @@ export abstract class ConsentCommand extends ProtectedCommand {
 }
 
 export abstract class ConsentButtonHandler extends InteractionHandler {
-  abstract override name: string;
+  abstract override name: Reaction;
 
   abstract embedAcceptTitle: string;
   abstract embedAcceptDescription: string;
-  abstract embedAcceptImage: EmbedImage;
 
   abstract embedDeclineTitle: string;
   abstract embedDeclineDescription: string;
-  abstract embedDeclineImage: EmbedImage;
 
   public constructor(ctx: InteractionHandler.LoaderContext, options: InteractionHandler.Options) {
     super(ctx, {
@@ -61,10 +60,14 @@ export abstract class ConsentButtonHandler extends InteractionHandler {
 
     await interaction.update({ components: [] });
 
+    const gifProvider = new GifProviderRegistry();
+
     const isAccept = parsed.action === "accept";
     const clicked = await getNames(interaction);
     const couple = isAccept ? [...clicked].reverse() : clicked;
     const count = await dataManager.getCount(this.name);
+    const acceptGifUrl = await gifProvider.fetch(this.name);
+    const declineGifUrl = await gifProvider.fetch("sad");
 
     if (isAccept) {
       await dataManager.increment(this.name);
@@ -75,7 +78,7 @@ export abstract class ConsentButtonHandler extends InteractionHandler {
       isAccept ? this.embedAcceptDescription : this.embedDeclineDescription,
       couple,
       count,
-      isAccept ? this.embedAcceptImage : this.embedDeclineImage,
+      isAccept ? acceptGifUrl : declineGifUrl,
     );
 
     return interaction.followUp({ embeds: [embed] });

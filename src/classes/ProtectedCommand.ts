@@ -1,8 +1,9 @@
 import { Command, ApplicationCommandRegistry } from "@sapphire/framework";
 import { InteractionContextType, ApplicationIntegrationType, SlashCommandBuilder } from "discord.js";
+import { Reaction } from "./GifProvider";
 
 export default abstract class ProtectedCommand extends Command {
-  abstract override name: string;
+  abstract override name: Reaction;
   abstract override description: string;
 
   public constructor(context: Command.LoaderContext, options: Command.Options) {

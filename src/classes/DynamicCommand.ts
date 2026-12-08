@@ -5,12 +5,11 @@ import buildEmbed, { type EmbedImage } from "../helpers/buildEmbed";
 import getNames, { getPartnerId } from "../helpers/getNames";
 import { ConsentCommand } from "./ConsentCommand";
 import { dataManager } from "./DataManager";
-import { gifProvider, type Reaction } from "./GifProvider";
+import { gifProvider, GifProviderRegistry, type Reaction } from "./GifProvider";
 
 export default abstract class DynamicCommand extends ConsentCommand {
-  abstract override name: string;
+  abstract override name: Reaction;
 
-  embedImage: EmbedImage = (): Promise<string> => gifProvider.fetch(this.name as Reaction);
   embedForceTitle?: string;
   embedForceDescription?: string;
 
@@ -22,34 +21,34 @@ export default abstract class DynamicCommand extends ConsentCommand {
         .setContexts(InteractionContextType.Guild, InteractionContextType.PrivateChannel, InteractionContextType.BotDM)
         .setIntegrationTypes(ApplicationIntegrationType.UserInstall)
         .addBooleanOption((option) =>
-          option
-            .setName("force")
-            .setDescription("act without asking for consent (default: false)")
-            .setRequired(false),
+          option.setName("force").setDescription("act without asking for consent (default: false)").setRequired(false),
         ),
     );
   }
 
   override async onRun(interaction: Command.ChatInputCommandInteraction): Promise<void> {
-    await dataManager.increment(this.name);
+    const gifProvider = new GifProviderRegistry();
 
     const couple = await getNames(interaction);
     const count = await dataManager.getCount(this.name);
+    const gifUrl = await gifProvider.fetch(this.name);
 
     if (interaction.options.getBoolean("force")) {
+      await dataManager.increment(this.name);
+
       const embed = await buildEmbed(
         this.embedForceTitle ?? this.embedTitle,
         this.embedForceDescription ?? this.embedDescription,
         couple,
         count,
-        this.embedImage,
+        gifUrl,
       );
 
       await interaction.reply({ embeds: [embed] });
       return;
     }
 
-    const embed = await buildEmbed(this.embedTitle, this.embedDescription, couple, count, this.embedImage);
+    const embed = await buildEmbed(this.embedTitle, this.embedDescription, couple, count, gifUrl);
 
     const row = createConsentRow(this.name, getPartnerId(interaction));
 

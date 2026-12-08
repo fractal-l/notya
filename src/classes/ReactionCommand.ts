@@ -1,6 +1,6 @@
 import { Command } from "@sapphire/framework";
 import buildEmbed from "../helpers/buildEmbed";
-import { gifProvider, type Reaction } from "./GifProvider";
+import { gifProvider, GifProviderRegistry, type Reaction } from "./GifProvider";
 import ProtectedCommand from "./ProtectedCommand";
 
 export default abstract class ReactionCommand extends ProtectedCommand {
@@ -9,9 +9,10 @@ export default abstract class ReactionCommand extends ProtectedCommand {
   abstract embedDescription: string;
 
   override async onRun(interaction: Command.ChatInputCommandInteraction): Promise<void> {
-    const embed = await buildEmbed(this.embedTitle, this.embedDescription, [interaction.user.displayName], 0, (): Promise<string> =>
-      gifProvider.fetch(this.name),
-    );
+    const gifProvider = new GifProviderRegistry();
+    const gifUrl = await gifProvider.fetch(this.name);
+
+    const embed = await buildEmbed(this.embedTitle, this.embedDescription, [interaction.user.displayName], 0, gifUrl);
 
     await interaction.reply({ embeds: [embed] });
   }
