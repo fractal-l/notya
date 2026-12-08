@@ -1,9 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { GifProviderRegistry, type GifProvider, type Reaction } from "./GifProvider";
+
+import { type GifProvider, GifProviderRegistry, type Reaction } from "./GifProvider";
 
 function stub(url: string): GifProvider {
   return {
-    fetch: async (_reaction: Reaction, _signal?: AbortSignal) => url,
+    "fetch": async (_reaction: Reaction, _signal?: AbortSignal) => url,
   };
 }
 
@@ -29,9 +30,11 @@ describe("GifProviderRegistry", () => {
 
   it("skips providers when the signal is already aborted", async () => {
     const controller = new AbortController();
+
     controller.abort();
 
     const registry = new GifProviderRegistry().register(stub("https://example.test/hug.gif"));
+
     await expect(registry.fetch("hug", controller.signal)).resolves.toBe("");
   });
 });

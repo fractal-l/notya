@@ -1,4 +1,5 @@
 import { EmbedBuilder } from "@discordjs/builders";
+
 import fillTemplate from "./templateString";
 
 export default async function buildEmbed(

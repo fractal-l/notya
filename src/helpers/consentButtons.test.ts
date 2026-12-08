@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { ButtonStyle } from "discord.js";
+
 import { consentCustomId, createConsentRow, parseConsentCustomId } from "./consentButtons";
 
 describe("consent buttons", () => {
@@ -7,9 +8,9 @@ describe("consent buttons", () => {
     const customId = consentCustomId("hug", "accept", "123456789");
 
     expect(parseConsentCustomId(customId)).toEqual({
-      name: "hug",
-      action: "accept",
-      userId: "123456789",
+      "name"  : "hug",
+      "action": "accept",
+      "userId": "123456789",
     });
   });
 
@@ -24,12 +25,12 @@ describe("consent buttons", () => {
 
     expect(components).toHaveLength(2);
     expect(components[0]).toMatchObject({
-      custom_id: "hug_accept_123456789",
-      style: ButtonStyle.Success,
+      "custom_id": "hug_accept_123456789",
+      "style"    : ButtonStyle.Success,
     });
     expect(components[1]).toMatchObject({
-      custom_id: "hug_decline_123456789",
-      style: ButtonStyle.Danger,
+      "custom_id": "hug_decline_123456789",
+      "style"    : ButtonStyle.Danger,
     });
   });
 });

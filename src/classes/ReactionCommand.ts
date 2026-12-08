@@ -1,4 +1,5 @@
 import { Command } from "@sapphire/framework";
+
 import buildEmbed from "../helpers/buildEmbed";
 import { gifProvider, type Reaction } from "./GifProvider";
 import ProtectedCommand from "./ProtectedCommand";
@@ -12,6 +13,6 @@ export default abstract class ReactionCommand extends ProtectedCommand {
     const gifUrl = await gifProvider.fetch(this.name);
     const embed = await buildEmbed(this.embedTitle, this.embedDescription, [interaction.user.displayName], 0, gifUrl);
 
-    await interaction.reply({ embeds: [embed] });
+    await interaction.reply({ "embeds": [embed] });
   }
 }

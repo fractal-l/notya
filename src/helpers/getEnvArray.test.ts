@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import getEnvArray from "./getEnvArray";
+
+import getEnvironmentArray from "./getEnvArray";
 
 const original = process.env.COUPLE;
 
@@ -17,11 +18,11 @@ afterEach(() => {
 
 describe("getEnvArray", () => {
   it("returns an empty array when the variable is missing", () => {
-    expect(getEnvArray("COUPLE")).toEqual([]);
+    expect(getEnvironmentArray("COUPLE")).toEqual([]);
   });
 
   it("trims entries and drops empty ones", () => {
     process.env.COUPLE = " 111 , 222 , ";
-    expect(getEnvArray("COUPLE")).toEqual(["111", "222"]);
+    expect(getEnvironmentArray("COUPLE")).toEqual(["111", "222"]);
   });
 });

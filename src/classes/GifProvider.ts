@@ -85,6 +85,7 @@ function readUrl(data: unknown, key: string): string {
   if (!isRecord(data)) return "";
 
   const value = data[key];
+
   return typeof value === "string" ? value : "";
 }
 
@@ -94,8 +95,10 @@ abstract class BaseGifProvider implements GifProvider {
   async fetch(reaction: Reaction, signal = AbortSignal.timeout(2000)): Promise<string> {
     try {
       const response = await fetch(this.buildUrl(reaction), { signal });
+
       if (!response.ok) {
         console.warn(`${this.BASE_URL} returned ${response.status} for ${reaction}`);
+
         return "";
       }
 
@@ -104,6 +107,7 @@ abstract class BaseGifProvider implements GifProvider {
       if (!signal.aborted) {
         console.warn(`${this.BASE_URL} failed for ${reaction}:`, error instanceof Error ? error.message : error);
       }
+
       return "";
     }
   }
@@ -147,6 +151,7 @@ export class NekosBestProvider extends BaseGifProvider {
     if (!isRecord(data) || !Array.isArray(data.results)) return "";
 
     const first = data.results[0];
+
     return isRecord(first) && typeof first.url === "string" ? first.url : "";
   }
 }
@@ -169,6 +174,7 @@ export class GifProviderRegistry {
 
   register(...providers: GifProvider[]): this {
     this.providers.push(...providers);
+
     return this;
   }
 
@@ -176,13 +182,16 @@ export class GifProviderRegistry {
     if (this.providers.length === 0) return "";
 
     const start = this.index;
+
     this.index = (start + 1) % this.providers.length;
 
     for (let offset = 0; offset < this.providers.length; offset++) {
       const provider = this.providers[(start + offset) % this.providers.length];
+
       if (!provider || signal.aborted) continue;
 
       const url = await provider.fetch(reaction, signal);
+
       if (url) return url;
     }
 

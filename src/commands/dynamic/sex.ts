@@ -9,5 +9,4 @@ export class SexCommand extends DynamicCommand {
 
   override embedForceTitle = "💘 {} skips the question with {}!";
   override embedForceDescription = "*Eager, but still kind.*\n\n-# They've been close {} times now.";
-
 }

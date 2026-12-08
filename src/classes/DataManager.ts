@@ -1,7 +1,7 @@
 import { SQL } from "bun";
 
 export class DataManager {
-  public readonly db: SQL;
+  public readonly db    : SQL;
   private readonly ready: Promise<void>;
 
   constructor(url = process.env.MYSQL_URL) {

@@ -4,8 +4,9 @@ import path from "node:path";
 
 const ARCHIVE_NAME = "deploy.tar.gz";
 
-function getRequiredEnv(name: string): string {
+function getRequiredEnvironment(name: string): string {
   const value = process.env[name];
+
   if (!value) {
     throw new Error(`Missing required environment variable: ${name}`);
   }
@@ -16,8 +17,8 @@ function getRequiredEnv(name: string): string {
 async function listDeployFiles(cwd: string): Promise<string[]> {
   const processHandle = Bun.spawn(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
     cwd,
-    stdout: "pipe",
-    stderr: "pipe",
+    "stdout": "pipe",
+    "stderr": "pipe",
   });
 
   const [stdout, stderr, exitCode] = await Promise.all([
@@ -37,15 +38,16 @@ export async function createArchive(
   cwd: string,
   archiveName: string,
   files: readonly string[],
-): Promise<{ archivePath: string; tempDir: string }> {
+): Promise<{ "archivePath": string; "tempDir": string }> {
   const tempDir = await mkdtemp(path.join(tmpdir(), "notya-deploy-"));
   const archivePath = path.join(tempDir, archiveName);
   const listPath = path.join(tempDir, "files.txt");
-  await writeFile(listPath, files.map((file) => `${file}\0`).join(""));
+
+  await writeFile(listPath, files.map(file => `${file}\0`).join(""));
 
   const processHandle = Bun.spawn(["tar", "-czf", archivePath, "-C", cwd, "--null", "--files-from", listPath], {
-    stdout: "pipe",
-    stderr: "pipe",
+    "stdout": "pipe",
+    "stderr": "pipe",
   });
 
   const [stdout, stderr, exitCode] = await Promise.all([
@@ -54,10 +56,10 @@ export async function createArchive(
     processHandle.exited,
   ]);
 
-  await rm(listPath, { force: true });
+  await rm(listPath, { "force": true });
 
   if (exitCode !== 0) {
-    await rm(tempDir, { recursive: true, force: true }).catch(() => null);
+    await rm(tempDir, { "recursive": true, "force": true }).catch(() => null);
     throw new Error(`Failed to create deployment archive (${exitCode}): ${stderr || stdout}`);
   }
 
@@ -65,7 +67,7 @@ export async function createArchive(
 }
 
 function withUploadDirectory(uploadUrl: string): string {
-  if (/[?&]directory=/.test(uploadUrl)) {
+  if ((/[?&]directory=/).test(uploadUrl)) {
     return uploadUrl;
   }
 
@@ -73,7 +75,7 @@ function withUploadDirectory(uploadUrl: string): string {
 }
 
 async function requestJson(url: string, init: RequestInit): Promise<Record<string, unknown>> {
-  const response = await fetch(url, { ...init, signal: init.signal ?? AbortSignal.timeout(10_000) });
+  const response = await fetch(url, { ...init, "signal": init.signal ?? AbortSignal.timeout(10_000) });
   const text = await response.text();
 
   if (!response.ok) {
@@ -92,14 +94,14 @@ async function requestJson(url: string, init: RequestInit): Promise<Record<strin
 }
 
 export async function deploy(): Promise<void> {
-  const baseUrl = getRequiredEnv("PTERO_URL").replace(/\/+$/, "");
-  const apiKey = getRequiredEnv("PTERO_API_KEY");
-  const serverId = getRequiredEnv("PTERO_SERVER_ID");
+  const baseUrl = getRequiredEnvironment("PTERO_URL").replace(/\/+$/, "");
+  const apiKey = getRequiredEnvironment("PTERO_API_KEY");
+  const serverId = getRequiredEnvironment("PTERO_SERVER_ID");
 
   const api = `${baseUrl}/api/client/servers/${serverId}`;
   const authHeaders = {
-    Authorization: `Bearer ${apiKey}`,
-    Accept: "application/vnd.pterodactyl.v1+json",
+    "Authorization": `Bearer ${apiKey}`,
+    "Accept"       : "application/vnd.pterodactyl.v1+json",
   };
 
   const cwd = process.cwd();
@@ -108,7 +110,7 @@ export async function deploy(): Promise<void> {
 
   try {
     const uploadResponse = await requestJson(`${api}/files/upload`, {
-      headers: authHeaders,
+      "headers": authHeaders,
     });
 
     const uploadUrl =
@@ -121,50 +123,52 @@ export async function deploy(): Promise<void> {
 
     const archiveFile = Bun.file(archivePath);
     const formData = new FormData();
+
     formData.append("files", archiveFile, ARCHIVE_NAME);
 
     const uploadResult = await fetch(withUploadDirectory(uploadUrl), {
-      method: "POST",
-      headers: { Accept: authHeaders.Accept },
-      body: formData,
-      signal: AbortSignal.timeout(60_000),
+      "method" : "POST",
+      "headers": { "Accept": authHeaders.Accept },
+      "body"   : formData,
+      "signal" : AbortSignal.timeout(60_000),
     });
 
     if (!uploadResult.ok) {
       const text = await uploadResult.text();
+
       throw new Error(`Failed to upload deployment archive (${uploadResult.status} ${uploadResult.statusText}): ${text}`);
     }
 
     await requestJson(`${api}/files/decompress`, {
-      method: "POST",
-      headers: {
+      "method" : "POST",
+      "headers": {
         ...authHeaders,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ root: "/", file: ARCHIVE_NAME }),
+      "body": JSON.stringify({ "root": "/", "file": ARCHIVE_NAME }),
     });
 
     await requestJson(`${api}/files/delete`, {
-      method: "POST",
-      headers: {
+      "method" : "POST",
+      "headers": {
         ...authHeaders,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ root: "/", files: [ARCHIVE_NAME] }),
+      "body": JSON.stringify({ "root": "/", "files": [ARCHIVE_NAME] }),
     });
 
     await requestJson(`${api}/power`, {
-      method: "POST",
-      headers: {
+      "method" : "POST",
+      "headers": {
         ...authHeaders,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ signal: "restart" }),
+      "body": JSON.stringify({ "signal": "restart" }),
     });
 
     console.log("Deployment completed successfully");
   } finally {
-    await rm(tempDir, { recursive: true, force: true }).catch(() => null);
+    await rm(tempDir, { "recursive": true, "force": true }).catch(() => null);
   }
 }
 

@@ -6,8 +6,8 @@ export function consentCustomId(name: string, action: ConsentAction, userId: str
   return `${name}_${action}_${userId}`;
 }
 
-export function parseConsentCustomId(customId: string): { name: string; action: ConsentAction; userId: string } | null {
-  const match = /^([a-z]+)_(accept|decline)_(\d+)$/.exec(customId);
+export function parseConsentCustomId(customId: string): { "name": string; "action": ConsentAction; "userId": string } | null {
+  const match = (/^([a-z]+)_(accept|decline)_(\d+)$/).exec(customId);
   const [, name, action, userId] = match ?? [];
 
   if (!name || (action !== "accept" && action !== "decline") || !userId) {

@@ -1,9 +1,11 @@
 import { Command } from "@sapphire/framework";
 import { ButtonInteraction } from "discord.js";
-import getEnvArray from "./getEnvArray";
 
-export function getPartnerId(interaction: { user: { id: string } }): string {
-  const partnerId = getEnvArray("COUPLE").find((id) => id !== interaction.user.id);
+import getEnvironmentArray from "./getEnvArray";
+
+export function getPartnerId(interaction: { "user": { "id": string } }): string {
+  const partnerId = getEnvironmentArray("COUPLE").find(id => id !== interaction.user.id);
+
   if (!partnerId) {
     throw new Error("COUPLE must contain two different user IDs");
   }

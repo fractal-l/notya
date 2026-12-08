@@ -1,5 +1,6 @@
 import { Command, InteractionHandler, InteractionHandlerTypes } from "@sapphire/framework";
 import { ButtonInteraction } from "discord.js";
+
 import buildEmbed from "../helpers/buildEmbed";
 import { createConsentRow, parseConsentCustomId } from "../helpers/consentButtons";
 import getNames, { getPartnerId } from "../helpers/getNames";
@@ -18,7 +19,7 @@ export abstract class ConsentCommand extends ProtectedCommand {
     const embed = await buildEmbed(this.embedTitle, this.embedDescription, couple, count, gifUrl);
     const row = createConsentRow(this.name, getPartnerId(interaction));
 
-    await interaction.reply({ embeds: [embed], components: [row] });
+    await interaction.reply({ "embeds": [embed], "components": [row] });
   }
 }
 
@@ -31,10 +32,10 @@ export abstract class ConsentButtonHandler extends InteractionHandler {
   abstract embedDeclineTitle: string;
   abstract embedDeclineDescription: string;
 
-  public constructor(ctx: InteractionHandler.LoaderContext, options: InteractionHandler.Options) {
-    super(ctx, {
+  public constructor(context: InteractionHandler.LoaderContext, options: InteractionHandler.Options) {
+    super(context, {
       ...options,
-      interactionHandlerType: InteractionHandlerTypes.Button,
+      "interactionHandlerType": InteractionHandlerTypes.Button,
     });
   }
 
@@ -52,11 +53,12 @@ export abstract class ConsentButtonHandler extends InteractionHandler {
     const parsed = parseConsentCustomId(interaction.customId);
 
     if (!parsed || interaction.user.id !== parsed.userId) {
-      await interaction.reply({ content: "These buttons aren't for you.", ephemeral: true });
+      await interaction.reply({ "content": "These buttons aren't for you.", "ephemeral": true });
+
       return;
     }
 
-    await interaction.update({ content: "…", embeds: [], components: [] });
+    await interaction.update({ "content": "…", "embeds": [], "components": [] });
 
     try {
       const isAccept = parsed.action === "accept";
@@ -77,10 +79,10 @@ export abstract class ConsentButtonHandler extends InteractionHandler {
         gifUrl,
       );
 
-      await interaction.followUp({ embeds: [embed] });
+      await interaction.followUp({ "embeds": [embed] });
     } catch (error) {
       console.error("Consent handler failed:", error);
-      await interaction.followUp({ content: "Couldn't complete that action.", ephemeral: true }).catch(() => null);
+      await interaction.followUp({ "content": "Couldn't complete that action.", "ephemeral": true }).catch(() => null);
     }
   }
 }
