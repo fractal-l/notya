@@ -1,4 +1,5 @@
-import { rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 const ARCHIVE_NAME = "deploy.tar.gz";
@@ -12,34 +13,12 @@ function getRequiredEnv(name: string): string {
   return value;
 }
 
-async function createArchive(cwd: string, archiveName: string): Promise<void> {
-  const processHandle = Bun.spawn(
-    [
-      "tar",
-      "-czf",
-      archiveName,
-      "--exclude=.git",
-      "--exclude=.github",
-      "--exclude=.env",
-      "--exclude=.env.*",
-      "--exclude=node_modules",
-      "--exclude=.devenv",
-      "--exclude=.opencode",
-      "--exclude=.direnv",
-      "--exclude=.pre-commit-config.yaml",
-      "--exclude=devenv.local.nix",
-      "--exclude=devenv.local.yaml",
-      "--exclude=data",
-      "--exclude=dist",
-      `--exclude=${archiveName}`,
-      ".",
-    ],
-    {
-      cwd,
-      stdout: "pipe",
-      stderr: "pipe",
-    },
-  );
+async function listDeployFiles(cwd: string): Promise<string[]> {
+  const processHandle = Bun.spawn(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+    cwd,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
 
   const [stdout, stderr, exitCode] = await Promise.all([
     new Response(processHandle.stdout).text(),
@@ -48,8 +27,41 @@ async function createArchive(cwd: string, archiveName: string): Promise<void> {
   ]);
 
   if (exitCode !== 0) {
+    throw new Error(`Failed to list deployment files (${exitCode}): ${stderr || stdout}`);
+  }
+
+  return stdout.split("\0").filter(Boolean);
+}
+
+export async function createArchive(
+  cwd: string,
+  archiveName: string,
+  files: readonly string[],
+): Promise<{ archivePath: string; tempDir: string }> {
+  const tempDir = await mkdtemp(path.join(tmpdir(), "notya-deploy-"));
+  const archivePath = path.join(tempDir, archiveName);
+  const listPath = path.join(tempDir, "files.txt");
+  await writeFile(listPath, files.map((file) => `${file}\0`).join(""));
+
+  const processHandle = Bun.spawn(["tar", "-czf", archivePath, "-C", cwd, "--null", "--files-from", listPath], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(processHandle.stdout).text(),
+    new Response(processHandle.stderr).text(),
+    processHandle.exited,
+  ]);
+
+  await rm(listPath, { force: true });
+
+  if (exitCode !== 0) {
+    await rm(tempDir, { recursive: true, force: true }).catch(() => null);
     throw new Error(`Failed to create deployment archive (${exitCode}): ${stderr || stdout}`);
   }
+
+  return { archivePath, tempDir };
 }
 
 function withUploadDirectory(uploadUrl: string): string {
@@ -91,12 +103,10 @@ export async function deploy(): Promise<void> {
   };
 
   const cwd = process.cwd();
-  const archivePath = path.join(cwd, ARCHIVE_NAME);
+  const files = await listDeployFiles(cwd);
+  const { archivePath, tempDir } = await createArchive(cwd, ARCHIVE_NAME, files);
 
   try {
-    await rm(archivePath, { force: true });
-    await createArchive(cwd, ARCHIVE_NAME);
-
     const uploadResponse = await requestJson(`${api}/files/upload`, {
       headers: authHeaders,
     });
@@ -154,7 +164,7 @@ export async function deploy(): Promise<void> {
 
     console.log("Deployment completed successfully");
   } finally {
-    await rm(archivePath, { force: true }).catch(() => null);
+    await rm(tempDir, { recursive: true, force: true }).catch(() => null);
   }
 }
 
