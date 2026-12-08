@@ -56,14 +56,25 @@ jobs:
           }
 
           echo "Requesting upload URL..."
-          upload_response=$(api_request GET "/files/upload?directory=%2F")
+          upload_response=$(api_request GET "/files/upload")
           upload_url=$(jq -er '.data.attributes.url // .attributes.url // empty' <<<"${upload_response}") || {
             echo "Pterodactyl did not return an upload URL" >&2
             exit 1
           }
 
+          upload_target="${upload_url}"
+          if [[ "${upload_target}" != *"directory="* ]]; then
+            if [[ "${upload_target}" == *"?"* ]]; then
+              upload_target="${upload_target}&directory=%2F"
+            else
+              upload_target="${upload_target}?directory=%2F"
+            fi
+          fi
+
           echo "Uploading deploy.tar.gz..."
-          curl -fsS -X POST "${upload_url}" -F "files=@deploy.tar.gz" -o /dev/null
+          curl -fsS -X POST "${upload_target}" \
+            -H "Accept: application/vnd.pterodactyl.v1+json" \
+            -F "files=@deploy.tar.gz" -o /dev/null
 
           echo "Extracting archive..."
           api_request POST "/files/decompress" '{"root":"/","file":"deploy.tar.gz"}' >/dev/null

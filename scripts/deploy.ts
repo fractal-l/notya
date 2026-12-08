@@ -45,6 +45,14 @@ async function createArchive(cwd: string, archiveName: string): Promise<void> {
   }
 }
 
+function withUploadDirectory(uploadUrl: string): string {
+  if (/[?&]directory=/.test(uploadUrl)) {
+    return uploadUrl;
+  }
+
+  return `${uploadUrl}${uploadUrl.includes("?") ? "&" : "?"}directory=%2F`;
+}
+
 async function requestJson(url: string, init: RequestInit): Promise<Record<string, unknown>> {
   const response = await fetch(url, init);
   const text = await response.text();
@@ -82,7 +90,7 @@ export async function deploy(): Promise<void> {
     await rm(archivePath, { force: true });
     await createArchive(cwd, ARCHIVE_NAME);
 
-    const uploadResponse = await requestJson(`${api}/files/upload?directory=%2F`, {
+    const uploadResponse = await requestJson(`${api}/files/upload`, {
       headers: authHeaders,
     });
 
@@ -98,8 +106,9 @@ export async function deploy(): Promise<void> {
     const formData = new FormData();
     formData.append("files", archiveFile, ARCHIVE_NAME);
 
-    const uploadResult = await fetch(uploadUrl, {
+    const uploadResult = await fetch(withUploadDirectory(uploadUrl), {
       method: "POST",
+      headers: { Accept: authHeaders.Accept },
       body: formData,
     });
 
