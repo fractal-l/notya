@@ -1,7 +1,7 @@
 import DynamicCommand from "../../classes/DynamicCommand";
 
 export class PokeCommand extends DynamicCommand {
-  name = "poke";
+  name = "poke" as const;
   description = "*pokes you* hey!!!";
 
   embedTitle = "👆 {} pokes {}!";

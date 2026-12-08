@@ -1,6 +1,6 @@
-import GifConsentCommand from "../../classes/GifConsentCommand";
+import { ConsentCommand } from "../../classes/ConsentCommand";
 
-export class LickCommand extends GifConsentCommand {
+export class LickCommand extends ConsentCommand {
   name = "lick" as const;
   description = "lick";
 

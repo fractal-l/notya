@@ -1,6 +1,6 @@
-import GifForceCommand from "../../classes/GifForceCommand";
+import ForceCommand from "../../classes/ForceCommand";
 
-export class SlapCommand extends GifForceCommand {
+export class SlapCommand extends ForceCommand {
   name = "slap" as const;
   description = "slap";
 

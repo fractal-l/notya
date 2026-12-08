@@ -8,6 +8,7 @@ function getRequiredEnv(name: string): string {
   if (!value) {
     throw new Error(`Missing required environment variable: ${name}`);
   }
+
   return value;
 }
 
@@ -23,7 +24,13 @@ async function createArchive(cwd: string, archiveName: string): Promise<void> {
       "--exclude=.env.*",
       "--exclude=node_modules",
       "--exclude=.devenv",
+      "--exclude=.opencode",
+      "--exclude=.direnv",
+      "--exclude=.pre-commit-config.yaml",
+      "--exclude=devenv.local.nix",
+      "--exclude=devenv.local.yaml",
       "--exclude=data",
+      "--exclude=dist",
       `--exclude=${archiveName}`,
       ".",
     ],
@@ -54,7 +61,7 @@ function withUploadDirectory(uploadUrl: string): string {
 }
 
 async function requestJson(url: string, init: RequestInit): Promise<Record<string, unknown>> {
-  const response = await fetch(url, init);
+  const response = await fetch(url, { ...init, signal: init.signal ?? AbortSignal.timeout(10_000) });
   const text = await response.text();
 
   if (!response.ok) {
@@ -68,7 +75,7 @@ async function requestJson(url: string, init: RequestInit): Promise<Record<strin
   try {
     return JSON.parse(text) as Record<string, unknown>;
   } catch {
-    return {};
+    throw new Error(`Pterodactyl returned invalid JSON (${url}): ${text.slice(0, 300)}`);
   }
 }
 
@@ -110,6 +117,7 @@ export async function deploy(): Promise<void> {
       method: "POST",
       headers: { Accept: authHeaders.Accept },
       body: formData,
+      signal: AbortSignal.timeout(60_000),
     });
 
     if (!uploadResult.ok) {
@@ -135,14 +143,6 @@ export async function deploy(): Promise<void> {
       body: JSON.stringify({ root: "/", files: [ARCHIVE_NAME] }),
     });
 
-    const resources = await requestJson(`${api}/resources`, {
-      headers: authHeaders,
-    });
-
-    const currentState =
-      (resources.attributes as Record<string, unknown> | undefined)?.current_state ??
-      ((resources.data as Record<string, unknown> | undefined)?.attributes as Record<string, unknown> | undefined)?.current_state;
-
     await requestJson(`${api}/power`, {
       method: "POST",
       headers: {
@@ -154,13 +154,13 @@ export async function deploy(): Promise<void> {
 
     console.log("Deployment completed successfully");
   } finally {
-    await rm(archivePath, { force: true }).catch(() => undefined);
+    await rm(archivePath, { force: true }).catch(() => null);
   }
 }
 
 if (import.meta.main) {
   deploy().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : String(error));
-    process.exit(1);
+    process.exitCode = 1;
   });
 }

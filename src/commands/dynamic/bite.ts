@@ -1,7 +1,7 @@
 import DynamicCommand from "../../classes/DynamicCommand";
 
 export class BiteCommand extends DynamicCommand {
-  name = "bite";
+  name = "bite" as const;
   description = "bite";
 
   embedTitle = "🦷 {} sinks their teeth into {}!";

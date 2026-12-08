@@ -1,29 +1,28 @@
 {
   "name": "notya",
-  "module": "index.ts",
   "type": "module",
   "main": "src/index.ts",
+  "private": true,
   "scripts": {
-    "start:dev": "bun build src/index.ts --outdir dist --target=bun && bun run scripts/deploy.ts && bun run src/index.ts",
+    "build": "bun build src/index.ts --outdir dist --target=bun",
+    "start": "bun run src/index.ts",
+    "start:dev": "bun run src/index.ts",
+    "deploy": "bun run scripts/deploy.ts",
+    "migrate": "bun run scripts/migrate.ts",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit -p tsconfig.base.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "bun test"
   },
-  "private": true,
   "devDependencies": {
-    "@eslint/compat": "^2.0.0",
-    "@stylistic/eslint-plugin": "^5.0.0",
-    "@types/bun": "latest",
-    "@typescript/native": "npm:typescript@^7.0.2",
-    "eslint": "^10.0.0",
-    "eslint-plugin-simple-import-sort": "^12.0.0",
-    "eslint-plugin-tsdoc": "^0.5.0",
-    "eslint-plugin-unicorn": "^62.0.0",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.0.0"
-  },
-  "peerDependencies": {
-    "typescript": "^7"
+    "@eslint/compat": "2.1.1",
+    "@stylistic/eslint-plugin": "5.10.0",
+    "@types/bun": "1.4.5",
+    "eslint": "10.16.0",
+    "eslint-plugin-simple-import-sort": "12.1.1",
+    "eslint-plugin-tsdoc": "0.5.4",
+    "eslint-plugin-unicorn": "62.0.0",
+    "typescript": "6.0.2",
+    "typescript-eslint": "8.75.0"
   },
   "dependencies": {
     "@sapphire/framework": "^5.5.1",

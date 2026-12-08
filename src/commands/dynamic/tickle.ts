@@ -1,7 +1,7 @@
 import DynamicCommand from "../../classes/DynamicCommand";
 
 export class TickleCommand extends DynamicCommand {
-  name = "tickle";
+  name = "tickle" as const;
   description = "tickle";
 
   embedTitle = "🪶 {} tickles {}!";

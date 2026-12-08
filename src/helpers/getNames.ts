@@ -3,14 +3,18 @@ import { ButtonInteraction } from "discord.js";
 import getEnvArray from "./getEnvArray";
 
 export function getPartnerId(interaction: { user: { id: string } }): string {
-  return getEnvArray("COUPLE").find((id) => id !== interaction.user.id) as string;
+  const partnerId = getEnvArray("COUPLE").find((id) => id !== interaction.user.id);
+  if (!partnerId) {
+    throw new Error("COUPLE must contain two different user IDs");
+  }
+
+  return partnerId;
 }
 
-export default async function getNames(interaction: Command.ChatInputCommandInteraction | ButtonInteraction) {
+export default async function getNames(
+  interaction: Command.ChatInputCommandInteraction | ButtonInteraction,
+): Promise<string[]> {
   const secondUser = await interaction.client.users.fetch(getPartnerId(interaction));
 
-  const firstUserName = interaction.user.displayName;
-  const secondUserName = secondUser.displayName;
-
-  return [firstUserName, secondUserName];
+  return [interaction.user.displayName, secondUser.displayName];
 }

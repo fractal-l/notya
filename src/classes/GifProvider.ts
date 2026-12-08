@@ -44,6 +44,7 @@ export type Reaction =
   | "run"
   | "sad"
   | "scared"
+  | "sex"
   | "shout"
   | "shrug"
   | "shy"
@@ -73,18 +74,36 @@ export type Reaction =
   | "yes";
 
 export interface GifProvider {
-  fetch(reaction: Reaction): Promise<string>;
+  fetch(reaction: Reaction, signal?: AbortSignal): Promise<string>;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function readUrl(data: unknown, key: string): string {
+  if (!isRecord(data)) return "";
+
+  const value = data[key];
+  return typeof value === "string" ? value : "";
 }
 
 abstract class BaseGifProvider implements GifProvider {
   abstract readonly BASE_URL: string;
 
-  async fetch(reaction: Reaction): Promise<string> {
+  async fetch(reaction: Reaction, signal = AbortSignal.timeout(2000)): Promise<string> {
     try {
-      const response = await fetch(this.buildUrl(reaction));
-      if (!response.ok) return "";
+      const response = await fetch(this.buildUrl(reaction), { signal });
+      if (!response.ok) {
+        console.warn(`${this.BASE_URL} returned ${response.status} for ${reaction}`);
+        return "";
+      }
+
       return this.extractUrl(await response.json());
-    } catch {
+    } catch (error) {
+      if (!signal.aborted) {
+        console.warn(`${this.BASE_URL} failed for ${reaction}:`, error instanceof Error ? error.message : error);
+      }
       return "";
     }
   }
@@ -101,7 +120,7 @@ export class OtakuGifsProvider extends BaseGifProvider {
   }
 
   protected extractUrl(data: unknown): string {
-    return (data as { url: string }).url;
+    return readUrl(data, "url");
   }
 }
 
@@ -113,8 +132,7 @@ export class PurrBotProvider extends BaseGifProvider {
   }
 
   protected extractUrl(data: unknown): string {
-    const { link } = data as { link: string };
-    return link;
+    return readUrl(data, "link");
   }
 }
 
@@ -126,8 +144,10 @@ export class NekosBestProvider extends BaseGifProvider {
   }
 
   protected extractUrl(data: unknown): string {
-    const { results } = data as { results: { url: string }[] };
-    return results[0]?.url ?? "";
+    if (!isRecord(data) || !Array.isArray(data.results)) return "";
+
+    const first = data.results[0];
+    return isRecord(first) && typeof first.url === "string" ? first.url : "";
   }
 }
 
@@ -139,12 +159,12 @@ export class WaifuPicsProvider extends BaseGifProvider {
   }
 
   protected extractUrl(data: unknown): string {
-    return (data as { url: string }).url;
+    return readUrl(data, "url");
   }
 }
 
 export class GifProviderRegistry {
-  private providers: GifProvider[] = [];
+  private readonly providers: GifProvider[] = [];
   private index = 0;
 
   register(...providers: GifProvider[]): this {
@@ -152,17 +172,18 @@ export class GifProviderRegistry {
     return this;
   }
 
-  async fetch(reaction: Reaction): Promise<string> {
+  async fetch(reaction: Reaction, signal = AbortSignal.timeout(2500)): Promise<string> {
     if (this.providers.length === 0) return "";
 
-    for (let i = 0; i < this.providers.length; i++) {
-      const provider = this.providers[(this.index + i) % this.providers.length];
-      if (!provider) continue;
-      const url = await provider.fetch(reaction);
-      if (url) {
-        this.index = (this.index + i + 1) % this.providers.length;
-        return url;
-      }
+    const start = this.index;
+    this.index = (start + 1) % this.providers.length;
+
+    for (let offset = 0; offset < this.providers.length; offset++) {
+      const provider = this.providers[(start + offset) % this.providers.length];
+      if (!provider || signal.aborted) continue;
+
+      const url = await provider.fetch(reaction, signal);
+      if (url) return url;
     }
 
     return "";

@@ -1,85 +1,47 @@
-name: Deploy to Pterodactyl via API
+name: Check and deploy to Pterodactyl
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ptero-deploy
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  check-and-deploy:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Create deployment archive
-        run: |
-          tar -czf "${RUNNER_TEMP}/deploy.tar.gz" \
-            --exclude=.git --exclude=.github \
-            --exclude=.env --exclude=.env.* \
-            --exclude=node_modules --exclude=.devenv \
-            --exclude=data --exclude=dist \
-            --exclude=deploy.tar.gz \
-            .
-          mv "${RUNNER_TEMP}/deploy.tar.gz" deploy.tar.gz
-          ls -lh deploy.tar.gz
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
 
-      - name: Deploy to Pterodactyl
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Test
+        run: bun test
+
+      - name: Build
+        run: bun run build
+
+      - name: Deploy
         env:
-          PANEL_URL: ${{ secrets.PTERO_URL }}
-          SERVER_ID: ${{ secrets.PTERO_SERVER_ID }}
-          API_KEY: ${{ secrets.PTERO_API_KEY }}
-        run: |
-          set -euo pipefail
-          : "${PANEL_URL:?PTERO_URL secret is required}"
-          : "${SERVER_ID:?PTERO_SERVER_ID secret is required}"
-          : "${API_KEY:?PTERO_API_KEY secret is required}"
-
-          api="${PANEL_URL%/}/api/client/servers/${SERVER_ID}"
-          auth=(-H "Authorization: Bearer ${API_KEY}" -H "Accept: application/vnd.pterodactyl.v1+json")
-
-          api_request() {
-            local method="$1" path="$2" payload="${3-}"
-            local args=(-sS -w '\n%{http_code}' -X "${method}" "${api}${path}" "${auth[@]}")
-            if [ -n "${payload}" ]; then
-              args+=(-H "Content-Type: application/json" -d "${payload}")
-            fi
-
-            local response code body
-            response=$(curl "${args[@]}") || return 1
-            code="${response##*$'\n'}"
-            body="${response%$'\n'*}"
-            if [[ ! "${code}" =~ ^2 ]]; then
-              echo "${method} ${path} failed (HTTP ${code}): ${body:0:300}" >&2
-              return 1
-            fi
-            printf '%s' "${body}"
-          }
-
-          echo "Requesting upload URL..."
-          upload_response=$(api_request GET "/files/upload")
-          upload_url=$(jq -er '.data.attributes.url // .attributes.url // empty' <<<"${upload_response}") || {
-            echo "Pterodactyl did not return an upload URL" >&2
-            exit 1
-          }
-
-          upload_target="${upload_url}"
-          if [[ "${upload_target}" != *"directory="* ]]; then
-            if [[ "${upload_target}" == *"?"* ]]; then
-              upload_target="${upload_target}&directory=%2F"
-            else
-              upload_target="${upload_target}?directory=%2F"
-            fi
-          fi
-
-          echo "Uploading deploy.tar.gz..."
-          curl -fsS -X POST "${upload_target}" \
-            -H "Accept: application/vnd.pterodactyl.v1+json" \
-            -F "files=@deploy.tar.gz" -o /dev/null
-
-          echo "Extracting archive..."
-          api_request POST "/files/decompress" '{"root":"/","file":"deploy.tar.gz"}' >/dev/null
-
-          echo "Restarting server..."
-          api_request POST "/power" '{"signal":"restart"}' >/dev/null
-
-          echo "Deployment completed"
+          PTERO_URL: ${{ secrets.PTERO_URL }}
+          PTERO_API_KEY: ${{ secrets.PTERO_API_KEY }}
+          PTERO_SERVER_ID: ${{ secrets.PTERO_SERVER_ID }}
+        run: bun run deploy

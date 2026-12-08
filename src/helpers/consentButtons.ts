@@ -10,11 +10,11 @@ export function parseConsentCustomId(customId: string): { name: string; action: 
   const match = /^([a-z]+)_(accept|decline)_(\d+)$/.exec(customId);
   const [, name, action, userId] = match ?? [];
 
-  if (!name || !action || !userId) {
+  if (!name || (action !== "accept" && action !== "decline") || !userId) {
     return null;
   }
 
-  return { name, action: action as ConsentAction, userId };
+  return { name, action, userId };
 }
 
 export function createConsentRow(name: string, userId: string): ActionRowBuilder<ButtonBuilder> {

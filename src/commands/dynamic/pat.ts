@@ -1,7 +1,7 @@
 import DynamicCommand from "../../classes/DynamicCommand";
 
 export class PatCommand extends DynamicCommand {
-  name = "pat";
+  name = "pat" as const;
   description = "pat";
 
   embedTitle = "🖐️ {} pats {} on the head!";

@@ -6,6 +6,6 @@ devenv.local.yaml
 node_modules
 data
 .env
-.env.example
 dist
+deploy.tar.gz
 .opencode

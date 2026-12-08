@@ -1,7 +1,7 @@
 import DynamicCommand from "../../classes/DynamicCommand";
 
 export class PinchCommand extends DynamicCommand {
-  name = "pinch";
+  name = "pinch" as const;
   description = "pinch";
 
   embedTitle = "🤏 {} pinches {}!";

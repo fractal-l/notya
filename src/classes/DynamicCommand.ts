@@ -1,11 +1,11 @@
 import { ApplicationCommandRegistry, Command } from "@sapphire/framework";
 import { ApplicationIntegrationType, InteractionContextType } from "discord.js";
+import buildEmbed from "../helpers/buildEmbed";
 import { createConsentRow } from "../helpers/consentButtons";
-import buildEmbed, { type EmbedImage } from "../helpers/buildEmbed";
 import getNames, { getPartnerId } from "../helpers/getNames";
 import { ConsentCommand } from "./ConsentCommand";
 import { dataManager } from "./DataManager";
-import { gifProvider, GifProviderRegistry, type Reaction } from "./GifProvider";
+import { gifProvider, type Reaction } from "./GifProvider";
 
 export default abstract class DynamicCommand extends ConsentCommand {
   abstract override name: Reaction;
@@ -27,15 +27,13 @@ export default abstract class DynamicCommand extends ConsentCommand {
   }
 
   override async onRun(interaction: Command.ChatInputCommandInteraction): Promise<void> {
-    const gifProvider = new GifProviderRegistry();
-
-    const couple = await getNames(interaction);
-    const count = await dataManager.getCount(this.name);
     const gifUrl = await gifProvider.fetch(this.name);
+    const couple = await getNames(interaction);
 
     if (interaction.options.getBoolean("force")) {
       await dataManager.increment(this.name);
 
+      const count = await dataManager.getCount(this.name);
       const embed = await buildEmbed(
         this.embedForceTitle ?? this.embedTitle,
         this.embedForceDescription ?? this.embedDescription,
@@ -48,8 +46,8 @@ export default abstract class DynamicCommand extends ConsentCommand {
       return;
     }
 
+    const count = await dataManager.getCount(this.name);
     const embed = await buildEmbed(this.embedTitle, this.embedDescription, couple, count, gifUrl);
-
     const row = createConsentRow(this.name, getPartnerId(interaction));
 
     await interaction.reply({ embeds: [embed], components: [row] });

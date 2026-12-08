@@ -1,6 +1,6 @@
-import { GifConsentButtonHandler } from "../classes/GifConsentCommand";
+import { ConsentButtonHandler } from "../classes/ConsentCommand";
 
-export class CuddleButtonHandler extends GifConsentButtonHandler {
+export class CuddleButtonHandler extends ConsentButtonHandler {
   name = "cuddle" as const;
 
   embedAcceptTitle = "💘 {} cuddles up with {}!";

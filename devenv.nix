@@ -1,5 +1,4 @@
-{pkgs, ...}: {
-  languages.python.enable = true;
+{ pkgs, ... }: {
   languages.typescript.enable = true;
-  packages = [pkgs.vtsls];
+  packages = [ pkgs.bun ];
 }

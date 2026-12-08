@@ -2,15 +2,16 @@ import { SQL } from "bun";
 
 export class DataManager {
   public readonly db: SQL;
+  private readonly ready: Promise<void>;
 
   constructor(url = process.env.MYSQL_URL) {
     if (!url) {
       throw new Error("MYSQL_URL environment variable is required");
     }
 
-    this.db = new SQL(url, { allowPublicKeyRetrieval: true });
-
-    void this.initialize();
+    this.db = new SQL(url);
+    this.ready = this.initialize();
+    this.ready.catch(() => null);
   }
 
   private async initialize(): Promise<void> {
@@ -23,6 +24,8 @@ export class DataManager {
   }
 
   async getCount(action: string): Promise<number> {
+    await this.ready;
+
     const rows = await this.db`
       SELECT count
       FROM actions
@@ -32,17 +35,18 @@ export class DataManager {
     return Number(rows[0]?.count ?? 0);
   }
 
-  async increment(action: string): Promise<number> {
+  async increment(action: string): Promise<void> {
+    await this.ready;
+
     await this.db`
       INSERT INTO actions (action, count)
       VALUES (${action}, 1)
       ON DUPLICATE KEY UPDATE count = count + 1
     `;
-
-    return this.getCount(action);
   }
 
   async close(): Promise<void> {
+    await this.ready.catch(() => null);
     await this.db.close();
   }
 }
