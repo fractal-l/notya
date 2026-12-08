@@ -80,7 +80,7 @@ export async function deploy(): Promise<void> {
   const api = `${baseUrl}/api/client/servers/${serverId}`;
   const authHeaders = {
     Authorization: `Bearer ${apiKey}`,
-    Accept: "Application/vnd.pterodactyl.v1+json",
+    Accept: "application/vnd.pterodactyl.v1+json",
   };
 
   const cwd = process.cwd();
